@@ -32,6 +32,7 @@
 #include <Parsers/parseIntervalKind.h>
 #include <Poco/String.h>
 #include <Common/VectorWithMemoryTracking.h>
+#include <base/defines.h>
 
 
 using namespace std::literals;
@@ -1408,6 +1409,18 @@ bool tryGetFunctionNameInto(const IAST * ast, String & name)
         }
     }
     return false;
+}
+
+std::optional<std::pair<String, ASTPtr>> tryGetNamedArgument(const ASTs & arguments, size_t index)
+{
+    chassert(index < arguments.size());
+    const auto * equals = arguments[index]->as<ASTFunction>();
+    if (!equals || equals->name != "equals" || !equals->arguments || equals->arguments->children.size() != 2)
+        return {};
+    const auto * name = equals->arguments->children[0]->as<ASTIdentifier>();
+    if (!name)
+        return {};
+    return std::make_pair(name->name(), equals->arguments->children[1]);
 }
 
 bool isASTLambdaFunction(const ASTFunction & function)
